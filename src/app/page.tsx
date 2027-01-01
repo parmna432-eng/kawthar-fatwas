@@ -85,14 +85,28 @@ export default function HomePage() {
       };
       if (selected) params.marja_id = selected;
       if (query.trim()) params.search = query.trim();
+      if (chapter === "أبحاث علمية") params.entry_type = "research";
+      if (chapter === "الفتاوى الواضحة — تراث الشهيد الصدر (جزء 16)")
+        params.entry_type = "book_section";
 
-      const data = await fetchApiFatwas(params);
-      if (!data.ok) {
+      // جلب كل الصفحات حتى لا تُحجب أنواع السجلات الأحدث (مثل book_section) عن باقي الأنواع
+      const collected: Fatwa[] = [];
+      let offset = 0;
+      let total = Infinity;
+      while (collected.length < total && offset < 300) {
+        const page = await fetchApiFatwas({ ...params, offset: String(offset) });
+        if (!page.ok) break;
+        total = page.total;
+        collected.push(...page.results);
+        if (page.results.length === 0) break;
+        offset += page.results.length;
+      }
+      if (collected.length === 0) {
         setResults([]);
         return;
       }
 
-      let filtered = data.results;
+      let filtered = collected;
 
       // فلترة إضافية على مستوى الواجهة حسب القسم والباب
       const q = normalize(query.trim());
@@ -110,6 +124,13 @@ export default function HomePage() {
         return matchesQuery;
       });
 
+      if (section === "ask" || section === "content") {
+        const weight = (e: Fatwa["entry_type"]) =>
+          e === "fatwa" ? 0 : e === "research" ? 1 : 2;
+        filtered = [...filtered].sort(
+          (a, b) => weight(a.entry_type) - weight(b.entry_type)
+        );
+      }
       setResults(filtered);
     } catch {
       setResults([]);
