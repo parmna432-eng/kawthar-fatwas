@@ -1,0 +1,269 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --page-bg: #f4f3f9;
+  --bg: #f4f3f9;
+  --bg-orb-a: rgba(38, 26, 102, 0.09);
+  --bg-orb-b: rgba(239, 95, 24, 0.08);
+
+  --ink: #261a66;
+  --ink-muted: #4e467a;
+  --text: #261a66;
+  --text-muted: #4e467a;
+
+  --accent: #ef5f18;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(239, 95, 24, 0.12);
+  --accent-border: rgba(239, 95, 24, 0.45);
+  --line: rgba(38, 26, 102, 0.12);
+
+  --glass-bg: rgba(255, 255, 255, 0.85);
+  --glass-strong: rgba(255, 255, 255, 0.92);
+  --glass-border: rgba(38, 26, 102, 0.1);
+  --glass-blur: 20px;
+  --chip-bg: rgba(255, 255, 255, 0.62);
+  --chip-active: rgba(239, 95, 24, 0.12);
+  --shadow-glass: 0 8px 32px rgba(38, 26, 102, 0.07),
+    0 2px 8px rgba(38, 26, 102, 0.04), inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.dark {
+  /* الوضع الداكن يحافظ على نفس الهوية مع تباين واضح */
+  --page-bg: #141029;
+  --bg: #141029;
+  --bg-orb-a: rgba(110, 92, 209, 0.22);
+  --bg-orb-b: rgba(239, 95, 24, 0.14);
+
+  --ink: #f4f3f9;
+  --ink-muted: #b9b2d8;
+  --text: #f4f3f9;
+  --text-muted: #b9b2d8;
+
+  --accent: #ef5f18;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(239, 95, 24, 0.2);
+  --accent-border: rgba(239, 95, 24, 0.6);
+  --line: rgba(244, 243, 249, 0.14);
+
+  --glass-bg: rgba(38, 26, 102, 0.62);
+  --glass-strong: rgba(38, 26, 102, 0.78);
+  --glass-border: rgba(244, 243, 249, 0.14);
+  --chip-bg: rgba(244, 243, 249, 0.08);
+  --chip-active: rgba(239, 95, 24, 0.22);
+  --shadow-glass: 0 12px 36px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+html,
+body {
+  min-height: 100%;
+  background: var(--bg);
+  background-image: linear-gradient(
+    155deg,
+    var(--page-bg) 0%,
+    var(--page-bg) 62%,
+    rgba(239, 95, 24, 0.035) 100%
+  );
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  position: relative;
+  overflow-x: hidden;
+}
+
+.ambient-orb {
+  position: fixed;
+  border-radius: 9999px;
+  filter: blur(80px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* الأسطح الزجاجية */
+.glass {
+  background: var(--glass-bg);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  backdrop-filter: blur(var(--glass-blur)) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-glass);
+  color: var(--text);
+}
+
+.glass-strong {
+  background: var(--glass-strong);
+}
+
+.glass-chip {
+  background: var(--chip-bg);
+  border: 1px solid var(--glass-border);
+  color: var(--text);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+}
+
+/* العنصر النشط: برتقالي مع نص أبيض أو خلفية برتقالية خفيفة حسب السياق */
+.glass-chip[data-active="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+  border-color: var(--accent-border);
+}
+
+.btn-accent {
+  background: var(--accent);
+  color: #ffffff;
+  border: 1px solid var(--accent);
+  font-weight: 600;
+}
+
+.btn-accent:hover {
+  filter: brightness(1.05);
+}
+
+/* الخارطة الذهنية: فقاعات زجاجية بيضاء */
+.mind-node {
+  -webkit-backdrop-filter: blur(16px) saturate(170%);
+  backdrop-filter: blur(16px) saturate(170%);
+  background: #ffffff;
+  border: 1px solid rgba(38, 26, 102, 0.2);
+  color: #261a66;
+  box-shadow: 0 10px 28px rgba(38, 26, 102, 0.1);
+  transition: transform 220ms ease, box-shadow 220ms ease, border-color 220ms ease;
+}
+
+.dark .mind-node {
+  background: rgba(38, 26, 102, 0.9);
+  border-color: rgba(244, 243, 249, 0.25);
+  color: #f4f3f9;
+}
+
+.mind-node:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 36px rgba(38, 26, 102, 0.16);
+  border-color: #ef5f18;
+}
+
+/* الفقاعة الرئيسية (الحكم الشرعي) */
+.mind-node-primary {
+  background: #261a66 !important;
+  color: #ffffff !important;
+  border-color: #261a66 !important;
+}
+
+.dark .mind-node-primary {
+  background: #3b2a91 !important;
+  border-color: #7c6ad6 !important;
+  color: #ffffff !important;
+}
+
+.mind-node-primary .mind-node-kicker,
+.mind-node-primary span {
+  color: #ffffff !important;
+}
+
+/* فقاعة المصدر الرسمي بلمسة برتقالية */
+.mind-node-source {
+  border-color: #ef5f18 !important;
+  box-shadow: 0 10px 28px rgba(239, 95, 24, 0.14);
+}
+
+.mind-node-source .mind-node-kicker {
+  color: #ef5f18 !important;
+}
+
+.mind-node-selected {
+  box-shadow: inset 0 0 0 2px var(--accent), 0 14px 36px rgba(239, 95, 24, 0.2) !important;
+}
+
+/* خيوط الخارطة */
+.react-flow__edge-path {
+  stroke: rgba(38, 26, 102, 0.35);
+  stroke-width: 1.8;
+}
+
+.dark .react-flow__edge-path {
+  stroke: rgba(244, 243, 249, 0.35);
+}
+
+.react-flow__edge.selected .react-flow__edge-path,
+.react-flow__edge[data-selected="true"] .react-flow__edge-path {
+  stroke: #ef5f18 !important;
+  stroke-width: 2.6 !important;
+}
+
+.react-flow__controls {
+  background: var(--glass-strong) !important;
+  border: 1px solid var(--glass-border) !important;
+  border-radius: 14px !important;
+  overflow: hidden;
+  box-shadow: var(--shadow-glass) !important;
+}
+
+.react-flow__controls-button {
+  background: transparent !important;
+  border-bottom: 1px solid var(--line) !important;
+  color: var(--text) !important;
+  fill: var(--text) !important;
+}
+
+.react-flow__controls-button:hover {
+  background: var(--accent-soft) !important;
+}
+
+.react-flow__controls-button svg {
+  fill: var(--text) !important;
+}
+
+.react-flow__attribution {
+  display: none;
+}
+
+/* مسافات آمنة للهاتف */
+.safe-bottom {
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+.pb-nav-safe {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --glass-blur: 14px;
+  }
+  .ambient-orb {
+    filter: blur(48px);
+  }
+}
+
+/* تقليل الشفافية دون إحداث خلفيات سوداء */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-strong {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--glass-strong);
+    color: var(--text);
+  }
+  .glass-chip {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    background: var(--chip-active);
+    color: var(--text);
+  }
+  .mind-node {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

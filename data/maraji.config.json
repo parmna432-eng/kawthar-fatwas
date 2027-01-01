@@ -1,0 +1,95 @@
+{
+  "version": "1.0.0",
+  "platform": "مركز الكوثر الثقافي",
+  "description": "منصة فتاوى مراجع النجف الأشرف الموثّقة",
+  "generated_at": "2026-01-01T00:00:00.000Z",
+  "maraji": [
+    {
+      "id": "sistani",
+      "name": "السيد علي الحسيني السيستاني",
+      "status": "living",
+      "office": "مكتب السيد السيستاني",
+      "officialUrl": "https://www.sistani.org/arabic/qa/",
+      "questionUrl": "https://www.sistani.org/arabic/qa/",
+      "accent": "#2B4C6F",
+      "source_type_label": "استفتاء",
+      "adapter": "sistani",
+      "notes": "قسم الاستفتاءات الرسمية، بنوى موضوعية /arabic/qa/<code>/ مع صفحات مسألة /arabic/qa/<id>/"
+    },
+    {
+      "id": "alnajafy",
+      "name": "الشيخ بشير حسين النجفي",
+      "status": "living",
+      "office": "مكتب الشيخ النجفي",
+      "officialUrl": "https://www.alnajafy.com/",
+      "questionUrl": "https://www.alnajafy.com/",
+      "accent": "#6B5B45",
+      "source_type_label": "استفتاء",
+      "adapter": "alnajafy",
+      "notes": "الموقع الرسمي. دعم اللغة العربية عبر معلمة ?la= (تعذر التأكد من هيكل الاستفتاءات المنظَّم — يُوثّق ذلك)."
+    },
+    {
+      "id": "alfayadh",
+      "name": "الشيخ محمد إسحاق الفياض",
+      "status": "deceased",
+      "office": "مكتب الشيخ الفياض (قدس سره) — توفي 4 يونيو 2026 / 18 ذو الحجة 1447 هـ",
+      "officialUrl": "https://ar.alfayadh.org/",
+      "questionUrl": "https://ar.alfayadh.org/",
+      "accent": "#3B5B50",
+      "source_type_label": "استفتاء",
+      "adapter": "blocked_by_robots",
+      "notes": "robots.txt يمنع الجلب الآلي — لا يُجلب نص منه آلياً، ويُوثّق المنع."
+    },
+    {
+      "id": "alhakeem",
+      "name": "السيد محمد سعيد الطباطبائي الحكيم",
+      "status": "deceased",
+      "office": "مكتب السيد الحكيم (قدس سره)",
+      "officialUrl": "https://www.alhakeem.com/ar/questions",
+      "questionUrl": "https://www.alhakeem.com/ar/questions",
+      "accent": "#5A4B6E",
+      "source_type_label": "استفتاء",
+      "adapter": "blocked_by_robots",
+      "notes": "robots.txt يمنع الجلب الآلي — لا يُجلب نص منه آلياً، ويُوثّق المنع."
+    },
+    {
+      "id": "alkhoei",
+      "name": "السيد أبو القاسم الموسوي الخوئي",
+      "status": "deceased",
+      "office": "مؤسسة الإمام الخوئي (قدس سره)",
+      "officialUrl": "https://www.alkhoei.org/",
+      "questionUrl": "https://www.alkhoei.org/ar/questions",
+      "accent": "#6E4B4B",
+      "source_type_label": "استفتاء",
+      "adapter": "alkhoei",
+      "notes": "الموقع الرسمي يحتوي على قسم استفتاءات منظَّم عبر /ar/questions/<الباب> (مثل الصلاة، الصوم، التقليد، أسئلة عامة)."
+    },
+    {
+      "id": "mbsadr",
+      "name": "السيد الشهيد محمد باقر الصدر",
+      "status": "deceased",
+      "office": "مؤسسة الشهيد الصدر (قدس سره) — فتاوى وأبحاث علمية",
+      "officialUrl": "https://mbsadr.ir/ar/",
+      "questionUrl": "https://ablibrary.net/book_content/b/15557/2",
+      "accent": "#8A3B3B",
+      "source_type_label": "بحث علمي",
+      "adapter": "mbsadr",
+      "notes": "يُفصل بين: (أ) الأبحاث والمقالات العلمية عبر mbsadr.ir/ar/ (entry_type: research)، (ب) الرسالة العملية «الفتاوى الواضحة» عبر ablibrary.net (entry_type: fatwa — robots.txt يمنع الجلب، موثّق)، (ج) أرشيف المؤلفات/الموسوعة 21 جزءاً عبر alfeker.net (entry_type: book_section)."
+    }
+  ],
+  "ingest_policy": {
+    "respect_robots_txt": true,
+    "min_delay_seconds": 1,
+    "max_delay_seconds": 2,
+    "exponential_backoff": true,
+    "max_retries": 3,
+    "user_agent": "KawtharResearchBot/1.0 (+https://localhost; research only)",
+    "resume_supported": true,
+    "content_hash_algorithm": "sha256"
+  },
+  "entry_types": [
+    { "value": "fatwa", "label": "فتوى عملية", "source_types": ["استفتاء", "رسالة عملية"] },
+    { "value": "research", "label": "بحث علمي", "source_types": ["بحث علمي", "مقال", "دراسة"] },
+    { "value": "book_section", "label": "فصل كتاب", "source_types": ["كتاب", "موسوعة", "مؤلف"] }
+  ]
+}
