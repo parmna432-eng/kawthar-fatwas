@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "ingest": "tsx scripts/ingest/ingest.js"
+    "ingest": "tsx scripts/ingest/ingest.js",
+    "export:data": "node scripts/export-static.js"
   },
   "dependencies": {
     "@xyflow/react": "^12.4.4",

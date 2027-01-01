@@ -11,17 +11,11 @@ import { DesktopSidebar, MobileTabBar } from "@/components/Navigation";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { ContentStudio } from "@/components/ContentStudio";
 import { BRAND_NAME, BRAND_SUBTITLE, confidenceOf, formatCheckDate } from "@/lib/content";
+import { normalizeArabic } from "@/lib/normalize";
 import type { Fatwa, MarjaId, MarjaStatus, MindNodeData } from "@/types/fatwa";
 
-/** تطبيع بسيط للبحث المحلي في الواجهة (يُكمل البحث عبر API) */
-function normalize(text: string) {
-  return text
-    .replace(/[\u064B-\u065F\u0670]/g, "")
-    .replace(/[أإآ]/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/ة/g, "ه")
-    .toLowerCase();
-}
+/** مسار ملف البيانات الثابتة مع مراعاة basePath على GitHub Pages */
+const DATA_URL = `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/data/fatwas.json`;
 
 function useSaved() {
   const [ids, setIds] = useState<string[]>([]);
@@ -48,11 +42,14 @@ function useSaved() {
   return { ids, toggle };
 }
 
-async function fetchApiFatwas(params: Record<string, string>) {
-  const qs = new URLSearchParams(params).toString();
-  const res = await fetch(`/api/fatwas?${qs}`, { cache: "no-store" });
-  if (!res.ok) throw new Error(`fatwas API ${res.status}`);
-  return res.json() as Promise<{ ok: boolean; count: number; total: number; results: Fatwa[] }>;
+let cachedFatwas: Fatwa[] | null = null;
+
+async function loadStaticFatwas(): Promise<Fatwa[]> {
+  if (cachedFatwas) return cachedFatwas;
+  const res = await fetch(DATA_URL, { cache: "force-cache" });
+  if (!res.ok) throw new Error(`fatwas.json ${res.status}`);
+  cachedFatwas = (await res.json()) as Fatwa[];
+  return cachedFatwas;
 }
 
 export default function HomePage() {
@@ -73,44 +70,14 @@ export default function HomePage() {
   const [loading, setLoading] = useState(false);
   const saved = useSaved();
 
-  /** تحميل الفتاوى من API حسب الفلاتر الحالية */
+  /** تحميل الفتاوى من ملف JSON الثابت وبحث عربي مطبّع في المتصفح */
   const loadFatwas = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string, string> = {
-        verified: "1",
-        demo: "0",
-        limit: "100",
-        offset: "0",
-      };
-      if (selected) params.marja_id = selected;
-      if (query.trim()) params.search = query.trim();
-      if (chapter === "أبحاث علمية") params.entry_type = "research";
-      if (chapter === "الفتاوى الواضحة — تراث الشهيد الصدر (جزء 16)")
-        params.entry_type = "book_section";
-
-      // جلب كل الصفحات حتى لا تُحجب أنواع السجلات الأحدث (مثل book_section) عن باقي الأنواع
-      const collected: Fatwa[] = [];
-      let offset = 0;
-      let total = Infinity;
-      while (collected.length < total && offset < 300) {
-        const page = await fetchApiFatwas({ ...params, offset: String(offset) });
-        if (!page.ok) break;
-        total = page.total;
-        collected.push(...page.results);
-        if (page.results.length === 0) break;
-        offset += page.results.length;
-      }
-      if (collected.length === 0) {
-        setResults([]);
-        return;
-      }
-
-      let filtered = collected;
-
-      // فلترة إضافية على مستوى الواجهة حسب القسم والباب
-      const q = normalize(query.trim());
-      filtered = filtered.filter((f) => {
+      const all = await loadStaticFatwas();
+      const q = normalizeArabic(query.trim());
+      let filtered = all.filter((f) => {
+        if (!f.verified || f.demo) return false;
         if (section === "saved" && !saved.ids.includes(f.id)) return false;
         if (section === "library" && chapter !== "الكل" && f.topic !== chapter)
           return false;
@@ -118,10 +85,10 @@ export default function HomePage() {
         if (section === "ask" || section === "content") {
           if (f.marja_id !== selected) return false;
         }
-        const matchesQuery =
-          !q ||
-          normalize(`${f.question} ${f.answer} ${f.topic} ${f.subtopic}`).includes(q);
-        return matchesQuery;
+        if (!q) return true;
+        return normalizeArabic(
+          `${f.normalized_text ?? ""} ${f.question} ${f.answer} ${f.topic} ${f.subtopic ?? ""}`
+        ).includes(q);
       });
 
       if (section === "ask" || section === "content") {
