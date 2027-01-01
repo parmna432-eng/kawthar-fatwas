@@ -1,4 +1,3 @@
-
 name: نشر مركز الكوثر الثقافي على GitHub Pages
 
 on:
@@ -25,14 +24,11 @@ jobs:
       - name: تثبيت Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - name: تثبيت الحزم
         run: npm ci
-
-      - name: تصدير البيانات الموثّقة إلى JSON
-        run: npm run export:data
 
       - name: بناء النسخة الثابتة لـ GitHub Pages
         env:
