@@ -16,6 +16,7 @@ import {
   Loader2,
 } from "lucide-react";
 import { verifyFatwaWithAI } from "@/lib/ai-verifier";
+import { getSavedKey, saveKey } from "@/lib/ai-search";
 import type { Fatwa } from "@/types/fatwa";
 
 interface Props {
@@ -62,22 +63,14 @@ export function FatwaCard({
 
   // مفتاح المستخدم محفوظ محلياً في متصفحه فقط ولا يُرفع إلى أي خادم
   const loadKey = () => {
-    try {
-      const stored = localStorage.getItem("kawthar-gemini-key") ?? "";
-      setApiKey(stored);
-      return stored;
-    } catch {
-      return "";
-    }
+    const stored = getSavedKey();
+    setApiKey(stored);
+    return stored;
   };
 
-  const saveKey = (value: string) => {
+  const storeKey = (value: string) => {
+    saveKey(value);
     setApiKey(value);
-    try {
-      localStorage.setItem("kawthar-gemini-key", value);
-    } catch {
-      // تجاهل
-    }
   };
 
   const runVerify = async () => {
@@ -273,7 +266,7 @@ export function FatwaCard({
             <input
               type="password"
               value={apiKey}
-              onChange={(e) => saveKey(e.target.value)}
+              onChange={(e) => storeKey(e.target.value)}
               placeholder="AIza..."
               dir="ltr"
               className="min-w-[200px] flex-1 rounded-full px-3 py-1.5 text-xs outline-none"

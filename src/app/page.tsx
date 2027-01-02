@@ -12,6 +12,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { ContentStudio } from "@/components/ContentStudio";
 import { BRAND_NAME, BRAND_SUBTITLE, confidenceOf, formatCheckDate } from "@/lib/content";
 import { normalizeArabic } from "@/lib/normalize";
+import { aiRankFatwas, getSavedKey, saveKey } from "@/lib/ai-search";
 import type { Fatwa, MarjaId, MarjaStatus, MindNodeData } from "@/types/fatwa";
 
 /** مسار ملف البيانات الثابتة مع مراعاة basePath على GitHub Pages */
@@ -68,9 +69,26 @@ export default function HomePage() {
   const [hashSnapshot, setHashSnapshot] = useState<Record<string, string>>({});
   const [results, setResults] = useState<Fatwa[]>([]);
   const [loading, setLoading] = useState(false);
+  const [aiKey, setAiKey] = useState("");
+  const [aiActive, setAiActive] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiNote, setAiNote] = useState("");
+  const [showKeyPanel, setShowKeyPanel] = useState(false);
   const saved = useSaved();
 
-  /** تحميل الفتاوى من ملف JSON الثابت وبحث عربي مطبّع في المتصفح */
+  useEffect(() => {
+    const k = getSavedKey();
+    setAiKey(k);
+    setAiActive(Boolean(k));
+  }, []);
+
+  const bindKey = (value: string) => {
+    saveKey(value);
+    setAiKey(value);
+    setAiActive(Boolean(value));
+  };
+
+  /** تحميل الفتاوى + بحث عربي مطبّع، ثم ترتيب ذكي عبر Gemini عند تفعيل المفتاح */
   const loadFatwas = useCallback(async () => {
     setLoading(true);
     try {
@@ -91,6 +109,39 @@ export default function HomePage() {
         ).includes(q);
       });
 
+      // البحث بالذكاء الاصطناعي: يعمل تلقائياً عند ربط المفتاح، ويقتصر على النصوص الرسمية
+      setAiNote("");
+      if (aiActive && aiKey && q && (section === "ask" || section === "content")) {
+        // إن لم يجد البحث المطبّع شيئاً، نعرض كل فتاوى المرجع للنموذج ليقرر المطابقة
+        const candidates = filtered.length > 0 ? filtered : all.filter(
+          (f) => f.verified && !f.demo && f.marja_id === selected
+        );
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 15000);
+        setAiBusy(true);
+        try {
+          const res = await aiRankFatwas(aiKey, query.trim(), candidates);
+          if (!controller.signal.aborted) {
+            if (res.rankedIds.length > 0) {
+              const byId = new Map(candidates.map((f) => [f.id, f]));
+              const ranked = res.rankedIds
+                .map((id) => byId.get(id))
+                .filter((f): f is Fatwa => Boolean(f));
+              filtered = ranked;
+              setAiNote(res.note || "مطابقة مؤكدة للنص الرسمي");
+            } else if (!res.hasMatch) {
+              filtered = [];
+              setAiNote("لا توجد فتوى مطابقة في النصوص الرسمية الموثّقة");
+            }
+          }
+        } catch {
+          // عند أي خلل أو انتهاء مهلة، نُبقي نتائج البحث المطبّع دون تعطيل الموقع
+        } finally {
+          clearTimeout(timer);
+          setAiBusy(false);
+        }
+      }
+
       if (section === "ask" || section === "content") {
         const weight = (e: Fatwa["entry_type"]) =>
           e === "fatwa" ? 0 : e === "research" ? 1 : 2;
@@ -104,7 +155,7 @@ export default function HomePage() {
     } finally {
       setLoading(false);
     }
-  }, [query, selected, chapter, section, saved.ids, compareIds]);
+  }, [query, selected, chapter, section, saved.ids, compareIds, aiActive, aiKey]);
 
   useEffect(() => {
     loadFatwas();
@@ -334,7 +385,68 @@ export default function HomePage() {
               className="w-full bg-transparent text-sm outline-none placeholder:opacity-60"
               style={{ color: "var(--text)" }}
             />
+            <button
+              type="button"
+              onClick={() => setShowKeyPanel((v) => !v)}
+              title="ربط المتصفح بـ Gemini للبحث الذكي"
+              className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold"
+              style={{
+                background: aiActive ? "var(--accent-soft)" : "var(--chip-bg)",
+                color: "var(--accent)",
+              }}
+            >
+              <Sparkles size={12} />
+              {aiBusy ? "يُحلّل…" : aiActive ? "البحث الذكي مفعّل" : "ربط الذكاء الاصطناعي"}
+            </button>
           </div>
+          {showKeyPanel && (
+            <div className="mt-3 rounded-2xl p-3 text-xs" style={{ background: "var(--chip-bg)" }}>
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+                <span className="font-semibold" style={{ color: "var(--text)" }}>
+                  ربط البحث الرئيسي بـ Gemini (يُحفظ في متصفحك فقط، ولا يُرفع إلى GitHub)
+                </span>
+                {aiActive && (
+                  <button
+                    type="button"
+                    onClick={() => bindKey("")}
+                    className="font-semibold underline underline-offset-4"
+                    style={{ color: "var(--accent)" }}
+                  >
+                    فصل الربط
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="password"
+                  value={aiKey}
+                  onChange={(e) => bindKey(e.target.value)}
+                  placeholder="AIza..."
+                  dir="ltr"
+                  className="min-w-[220px] flex-1 rounded-full px-3 py-1.5 text-xs outline-none"
+                  style={{ background: "var(--bg)", color: "var(--text)", border: "1px solid var(--line)" }}
+                />
+                <a
+                  href="https://aistudio.google.com/apikey"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-full px-3 py-1.5 font-semibold underline underline-offset-4"
+                  style={{ color: "var(--accent)" }}
+                >
+                  مفتاح مجاني
+                </a>
+              </div>
+              <p className="mt-1.5 text-[10px]" style={{ color: "var(--text-muted)" }}>
+                النموذج يرتّب النصوص الرسمية الموثّقة فقط ولا يُصدر أي حكم من ذاكرته.
+              </p>
+            </div>
+          )}
+          {aiNote && !aiBusy && (
+            <div className="mt-2 flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[11px]" style={{ background: "var(--accent-soft)", color: "var(--accent)" }}>
+              <Sparkles size={12} />
+              {aiNote}
+            </div>
+          )}
         </section>
 
         {/* الهاتف: شريط السؤال المدمج */}
@@ -349,7 +461,45 @@ export default function HomePage() {
             className="w-full bg-transparent text-xs outline-none placeholder:opacity-60"
             style={{ color: "var(--text)" }}
           />
+          <button
+            type="button"
+            onClick={() => setShowKeyPanel((v) => !v)}
+            aria-label="ربط الذكاء الاصطناعي"
+            title={aiActive ? "البحث الذكي مفعّل" : "ربط الذكاء الاصطناعي"}
+            className="shrink-0 rounded-full p-1"
+            style={{ color: "var(--accent)", background: aiActive ? "var(--accent-soft)" : "transparent" }}
+          >
+            <Sparkles size={14} />
+          </button>
         </div>
+        {showKeyPanel && (
+          <div className="glass mb-2.5 rounded-2xl p-3 text-xs md:hidden">
+            <p className="mb-1.5 font-semibold" style={{ color: "var(--text)" }}>
+              ربط البحث بـ Gemini (محفوظ في متصفحك فقط)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <input
+                type="password"
+                value={aiKey}
+                onChange={(e) => bindKey(e.target.value)}
+                placeholder="AIza..."
+                dir="ltr"
+                className="min-w-[160px] flex-1 rounded-full px-3 py-1.5 text-xs outline-none"
+                style={{ background: "var(--bg)", color: "var(--text)", border: "1px solid var(--line)" }}
+              />
+              {aiActive && (
+                <button type="button" onClick={() => bindKey("")} className="font-semibold" style={{ color: "var(--accent)" }}>
+                  فصل
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        {aiNote && !aiBusy && (
+          <p className="mb-2.5 text-center text-[11px] md:hidden" style={{ color: "var(--accent)" }}>
+            {aiNote}
+          </p>
+        )}
 
         {/* أقسام specific: المكتبة / مقارنة */}
         {section === "library" && (
