@@ -560,6 +560,7 @@ export default function HomePage() {
                       saved={saved.ids.includes(f.id)}
                       onToggleSave={saved.toggle}
                       onOpenContent={setStudioFatwa}
+                      userQuery={query}
                       onInspect={(c) => {
                         setFocused(c);
                         setMobilePane("mindmap");
@@ -610,6 +611,7 @@ export default function HomePage() {
                       saved={saved.ids.includes(f.id)}
                       onToggleSave={saved.toggle}
                       onOpenContent={setStudioFatwa}
+                      userQuery={query}
                       onInspect={(c) => {
                         setFocused(c);
                         setMobilePane("mindmap");
@@ -639,6 +641,7 @@ export default function HomePage() {
                     saved={saved.ids.includes(f.id)}
                     onToggleSave={saved.toggle}
                     onOpenContent={setStudioFatwa}
+                    userQuery={query}
                     onInspect={(c) => {
                       setFocused(c);
                       setActiveKind(undefined);

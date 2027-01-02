@@ -11,7 +11,11 @@ import {
   Clapperboard,
   ChevronDown,
   ChevronUp,
+  Sparkles,
+  KeyRound,
+  Loader2,
 } from "lucide-react";
+import { verifyFatwaWithAI } from "@/lib/ai-verifier";
 import type { Fatwa } from "@/types/fatwa";
 
 interface Props {
@@ -21,7 +25,10 @@ interface Props {
   saved?: boolean;
   onToggleSave?: (fatwa: Fatwa) => void;
   onOpenContent?: (fatwa: Fatwa) => void;
+  userQuery?: string;
 }
+
+type VerifyResult = { match: boolean; summary: string; confidence: string };
 
 function formatDate(iso: string) {
   try {
@@ -41,10 +48,63 @@ export function FatwaCard({
   saved = false,
   onToggleSave,
   onOpenContent,
+  userQuery = "",
 }: Props) {
   const [expanded, setExpanded] = useState(false);
+  const [showKey, setShowKey] = useState(false);
+  const [apiKey, setApiKey] = useState("");
+  const [verifying, setVerifying] = useState(false);
+  const [verifyResult, setVerifyResult] = useState<VerifyResult | null>(null);
+  const [verifyError, setVerifyError] = useState<string | null>(null);
+
   const statusLabel =
     fatwa.marja_status === "living" ? "حيّ" : "راحل — للبقاء على تقليده";
+
+  // مفتاح المستخدم محفوظ محلياً في متصفحه فقط ولا يُرفع إلى أي خادم
+  const loadKey = () => {
+    try {
+      const stored = localStorage.getItem("kawthar-gemini-key") ?? "";
+      setApiKey(stored);
+      return stored;
+    } catch {
+      return "";
+    }
+  };
+
+  const saveKey = (value: string) => {
+    setApiKey(value);
+    try {
+      localStorage.setItem("kawthar-gemini-key", value);
+    } catch {
+      // تجاهل
+    }
+  };
+
+  const runVerify = async () => {
+    const key = apiKey || loadKey();
+    if (!key) {
+      setShowKey(true);
+      setVerifyError("أدخل مفتاح Gemini الخاص بك أولاً لتفعيل التحقق السريع.");
+      return;
+    }
+    setVerifying(true);
+    setVerifyError(null);
+    setVerifyResult(null);
+    try {
+      const res = await verifyFatwaWithAI(
+        key,
+        userQuery || fatwa.question,
+        fatwa.question,
+        fatwa.answer,
+        fatwa.marja_name
+      );
+      setVerifyResult(res);
+    } catch (e) {
+      setVerifyError(e instanceof Error ? e.message : "تعذّر التحقق.");
+    } finally {
+      setVerifying(false);
+    }
+  };
 
   return (
     <motion.article
@@ -175,7 +235,91 @@ export function FatwaCard({
             عرض التفاصيل والخارطة الذهنية
           </button>
         )}
+        <button
+          type="button"
+          onClick={runVerify}
+          disabled={verifying}
+          title="تدقيق سريع لمطابقة السؤال مع النص الرسمي فقط، دون تأليف أي حكم"
+          className="glass-chip flex items-center gap-1 rounded-full px-2.5 py-1.5 text-[11px] font-semibold transition sm:px-3.5 sm:text-xs"
+          style={{ color: "var(--accent)" }}
+        >
+          {verifying ? <Loader2 size={12} className="animate-spin" /> : <Sparkles size={12} />}
+          {verifying ? "جاري التدقيق…" : "تحقق سريع"}
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            loadKey();
+            setShowKey((v) => !v);
+          }}
+          title="إعداد مفتاح Gemini الخاص بك (محفوظ في متصفحك فقط)"
+          className="glass-chip flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-semibold"
+          style={{ color: "var(--text-muted)" }}
+        >
+          <KeyRound size={12} />
+          <span className="hidden sm:inline">مفتاح API</span>
+        </button>
       </div>
+
+      {showKey && (
+        <div
+          className="mt-3 rounded-2xl p-3 text-xs"
+          style={{ background: "var(--chip-bg)" }}
+        >
+          <label className="mb-1.5 block font-semibold" style={{ color: "var(--text)" }}>
+            مفتاح Gemini API (مجاني من Google AI Studio — يُحفظ في متصفحك فقط ولا يُرسل إلا إلى Google عند التحقق)
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <input
+              type="password"
+              value={apiKey}
+              onChange={(e) => saveKey(e.target.value)}
+              placeholder="AIza..."
+              dir="ltr"
+              className="min-w-[200px] flex-1 rounded-full px-3 py-1.5 text-xs outline-none"
+              style={{ background: "var(--bg)", color: "var(--text)", border: "1px solid var(--line)" }}
+            />
+            <a
+              href="https://aistudio.google.com/apikey"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-full px-3 py-1.5 font-semibold underline underline-offset-4"
+              style={{ color: "var(--accent)" }}
+            >
+              احصل على مفتاح مجاني
+            </a>
+          </div>
+        </div>
+      )}
+
+      {verifyError && (
+        <p className="mt-2 rounded-2xl px-3 py-2 text-xs" style={{ background: "rgba(239,95,24,0.12)", color: "var(--accent)" }}>
+          {verifyError}
+        </p>
+      )}
+
+      {verifyResult && (
+        <div
+          className="mt-3 rounded-2xl p-3 text-xs leading-relaxed"
+          style={{ background: "var(--accent-soft)", color: "var(--text)" }}
+        >
+          <div className="mb-1 flex flex-wrap items-center gap-2 font-bold" style={{ color: "var(--accent)" }}>
+            <ShieldCheck size={14} />
+            <span>
+              {verifyResult.match
+                ? "مطابقة مؤكدة للنص الرسمي"
+                : "لا مطابقة مباشرة — يُنصح بمراجعة النص الرسمي أو مكتب المرجع"}
+            </span>
+            <span className="rounded-full px-2 py-0.5 text-[10px]" style={{ background: "var(--chip-bg)" }}>
+              ثقة: {verifyResult.confidence}
+            </span>
+          </div>
+          <p>{verifyResult.summary}</p>
+          <p className="mt-1 text-[10px]" style={{ color: "var(--text-muted)" }}>
+            التدقيق مقصور حصراً على النص الرسمي أعلاه؛ لا يُصدر النموذج أي حكم من ذاكرته.
+          </p>
+        </div>
+      )}
 
       {/* على الهاتف: التفاصيل والتنويه في قسم قابل للطي */}
       <div className="mt-3 sm:hidden">

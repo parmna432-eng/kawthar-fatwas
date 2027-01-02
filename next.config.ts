@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
         outputFileTracingIncludes: {
           "/api/fatwas": ["./data/kawthar-fatwas.db"],
           "/api/search": ["./data/kawthar-fatwas.db"],
+          "/api/ask": ["./data/kawthar-fatwas.db"],
         },
       }),
 };
