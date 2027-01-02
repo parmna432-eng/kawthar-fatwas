@@ -95,20 +95,36 @@ export default function HomePage() {
     try {
       const all = await loadStaticFatwas();
       const q = normalizeArabic(query.trim());
+      // في «اسأل» و«المحتوى»: الفتاوى والاستفتاءات الرسمية فقط (لا أبحاث ولا فصول كتب طويلة)
+      const askOnlyFatwas = section === "ask" || section === "content" || section === "compare";
       let filtered = all.filter((f) => {
         if (!f.verified || f.demo) return false;
+        if (askOnlyFatwas && f.entry_type !== "fatwa") return false;
         if (section === "saved" && !saved.ids.includes(f.id)) return false;
-        if (section === "library" && chapter !== "الكل" && f.topic !== chapter)
+        if (section === "library" && chapter === "__research__" && f.entry_type === "research")
+          return true;
+        if (section === "library" && chapter !== "الكل" && chapter !== "__research__" && f.topic !== chapter)
           return false;
         if (section === "compare" && !compareIds.includes(f.marja_id)) return false;
         if (section === "ask" || section === "content") {
           if (f.marja_id !== selected) return false;
         }
         if (!q) return true;
-        return normalizeArabic(
-          `${f.normalized_text ?? ""} ${f.question} ${f.answer} ${f.topic} ${f.subtopic ?? ""}`
-        ).includes(q);
+        const head = normalizeArabic(`${f.question} ${f.topic} ${f.subtopic ?? ""}`);
+        const body = normalizeArabic(`${f.normalized_text ?? ""} ${f.answer}`);
+        return head.includes(q) || body.includes(q);
       });
+
+      // ترتيب حسب دقة المطابقة: العنوان أولاً ثم النص
+      if (q) {
+        const score = (f: Fatwa) => {
+          const head = normalizeArabic(`${f.question} ${f.topic} ${f.subtopic ?? ""}`);
+          if (head.startsWith(q)) return 0;
+          if (head.includes(q)) return 1;
+          return 2;
+        };
+        filtered = [...filtered].sort((a, b) => score(a) - score(b));
+      }
 
       // البحث بالذكاء الاصطناعي: يعمل تلقائياً عند ربط المفتاح، ويقتصر على النصوص الرسمية
       setAiNote("");
@@ -508,20 +524,24 @@ export default function HomePage() {
         {/* أقسام specific: المكتبة / مقارنة */}
         {section === "library" && (
           <div className="no-scrollbar mb-5 flex gap-2 overflow-x-auto pb-1">
-            {["الكل", ...CHAPTERS].map((c) => (
+            {[
+              { label: "الكل", value: "الكل" },
+              { label: "أبحاث الشهيد الصدر (قدس سره)", value: "__research__" },
+              ...CHAPTERS.map((c) => ({ label: c, value: c })),
+            ].map((c) => (
               <button
-                key={c}
+                key={c.value}
                 type="button"
-                onClick={() => setChapter(c)}
-                data-active={chapter === c}
+                onClick={() => setChapter(c.value)}
+                data-active={chapter === c.value}
                 className="glass-chip shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition"
                 style={{
-                  background: chapter === c ? "var(--accent)" : "var(--chip-bg)",
-                  color: chapter === c ? "#FFFFFF" : "var(--text)",
-                  borderColor: chapter === c ? "var(--accent)" : "var(--glass-border)",
+                  background: chapter === c.value ? "var(--accent)" : "var(--chip-bg)",
+                  color: chapter === c.value ? "#FFFFFF" : "var(--text)",
+                  borderColor: chapter === c.value ? "var(--accent)" : "var(--glass-border)",
                 }}
               >
-                {c}
+                {c.label}
               </button>
             ))}
           </div>
