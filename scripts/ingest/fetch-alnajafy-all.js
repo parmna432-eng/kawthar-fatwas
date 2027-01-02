@@ -1,0 +1,41 @@
+"use strict";
+const path = require("path");
+const Database = require("better-sqlite3");
+const adapter = require("./adapters/alnajafy-all");
+const DB_PATH = path.join(__dirname, "..", "..", "data", "kawthar-fatwas.db");
+
+async function main() {
+  const db = new Database(DB_PATH);
+  const upsert = db.prepare(`
+    INSERT INTO fatwas (
+      id, marja_id, marja_name, marja_status, entry_type, normalized_text,
+      topic, subtopic, question, answer, source_type, source_title,
+      issue_number, source_url, content_hash, fetched_at, verified, demo
+    ) VALUES (
+      @id, @marja_id, @marja_name, @marja_status, @entry_type, @normalized_text,
+      @topic, @subtopic, @question, @answer, @source_type, @source_title,
+      @issue_number, @source_url, @content_hash, @fetched_at, @verified, @demo
+    )
+    ON CONFLICT DO NOTHING
+  `);
+  const delDup = db.prepare("DELETE FROM fatwas WHERE content_hash = ? AND id != ?");
+  const max = process.env.MAX_SECTIONS ? Number(process.env.MAX_SECTIONS) : Infinity;
+  const report = await adapter.run({
+    maxSections: max,
+    onProgress: (done, total, saved, name) => {
+      if (done % 20 === 0 || done === total) console.log(`[${done}/${total}] ${name} — ${saved} فتوى`);
+    },
+  });
+  const tx = db.transaction((rows) => {
+    for (const r of rows) {
+      const rec = { ...r, issue_number: r.issue_number ?? null, verified: r.verified ? 1 : 0, demo: r.demo ? 1 : 0 };
+      delDup.run(rec.content_hash, rec.id);
+      upsert.run(rec);
+    }
+  });
+  tx(report.results);
+  console.log("DONE:", { sectionsFound: report.sectionsFound, fetched: report.saved, errors: report.errors.length });
+  if (report.errors.length) console.log("ERRORS:", report.errors.slice(0, 3));
+  db.close();
+}
+main().catch((e) => { console.error("FATAL:", e); process.exit(1); });
