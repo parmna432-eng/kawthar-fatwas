@@ -28,7 +28,7 @@ const records = rows.map((r) => ({
 }));
 
 fs.mkdirSync(outDir, { recursive: true });
-fs.writeFileSync(outFile, JSON.stringify(records, null, 2), "utf8");
+fs.writeFileSync(outFile, JSON.stringify(records), "utf8");
 db.close();
 
 console.log(`EXPORTED ${records.length} verified records -> ${outFile}`);

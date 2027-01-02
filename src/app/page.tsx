@@ -74,6 +74,7 @@ export default function HomePage() {
   const [aiBusy, setAiBusy] = useState(false);
   const [aiNote, setAiNote] = useState("");
   const [showKeyPanel, setShowKeyPanel] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(40);
   const saved = useSaved();
 
   useEffect(() => {
@@ -150,6 +151,7 @@ export default function HomePage() {
         );
       }
       setResults(filtered);
+      setVisibleCount(40);
     } catch {
       setResults([]);
     } finally {
@@ -203,6 +205,7 @@ export default function HomePage() {
       : results[0] ?? null;
 
   const activeMarja = selected ? MARJA_BY_ID[selected] : null;
+  const shown = results.slice(0, visibleCount);
 
   function selectMarjaTab(next: MarjaStatus) {
     setTab(next);
@@ -702,7 +705,7 @@ export default function HomePage() {
             <div className="space-y-5 md:hidden">
               {(mobilePane === "cards" || section === "saved" || section === "library") && (
                 <div className="space-y-4">
-                  {results.map((f) => (
+                  {shown.map((f) => (
                     <FatwaCard
                       key={f.id}
                       fatwa={f}
@@ -753,7 +756,7 @@ export default function HomePage() {
               </div>
               {mobilePane === "cards" || section === "saved" ? (
                 <div className="grid gap-4">
-                  {results.map((f) => (
+                  {shown.map((f) => (
                     <FatwaCard
                       key={f.id}
                       fatwa={f}
@@ -783,7 +786,7 @@ export default function HomePage() {
             {/* الكمبيوتر: Split View — العمود الأيمن 45% بطاقات، الأيسر 55% خارطة */}
             <div className="hidden lg:grid lg:grid-cols-[45fr_55fr] lg:items-start lg:gap-5">
               <div className="max-h-[calc(100vh-13rem)] space-y-4 overflow-y-auto pl-1">
-                {results.map((f) => (
+                {shown.map((f) => (
                   <FatwaCard
                     key={f.id}
                     fatwa={f}
@@ -823,6 +826,18 @@ export default function HomePage() {
                 )}
               </div>
             </div>
+            {results.length > shown.length && (
+              <div className="mt-5 text-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((n) => n + 40)}
+                  className="glass-chip rounded-full px-6 py-2 text-xs font-semibold"
+                  style={{ color: "var(--accent)" }}
+                >
+                  عرض المزيد ({shown.length} من {results.length} فتوى)
+                </button>
+              </div>
+            )}
           </>
         )}
 

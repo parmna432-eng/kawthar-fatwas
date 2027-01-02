@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "ingest": "tsx scripts/ingest/ingest.js",
+    "ingest:all": "tsx scripts/ingest/fetch-sistani-all.js",
     "export:data": "node scripts/export-static.js"
   },
   "dependencies": {

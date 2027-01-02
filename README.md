@@ -15,6 +15,7 @@ npm run dev
 ## تحديث البيانات
 ```bash
 npm run ingest        # جلب وتحديث data/kawthar-fatwas.db من المصادر الرسمية
+npm run ingest:all    # جلب جميع أبواب استفتاءات مكتب السيد السيستاني (669 باباً) كاملة
 npm run export:data   # تصدير السجلات الموثّقة إلى public/data/fatwas.json
 ```
 يُحترم `robots.txt` مع فاصل زمني 1–2 ثانية وبصمة `content_hash` (SHA-256) لاكتشاف تغيّر النص الرسمي.
