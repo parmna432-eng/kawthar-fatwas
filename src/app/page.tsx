@@ -123,15 +123,16 @@ export default function HomePage() {
         try {
           const res = await aiRankFatwas(aiKey, query.trim(), candidates);
           if (!controller.signal.aborted) {
-            if (res.rankedIds.length > 0) {
-              const byId = new Map(candidates.map((f) => [f.id, f]));
-              const ranked = res.rankedIds
-                .map((id) => byId.get(id))
-                .filter((f): f is Fatwa => Boolean(f));
-              filtered = ranked;
-              setAiNote(res.note || "مطابقة مؤكدة للنص الرسمي");
-            } else if (!res.hasMatch) {
-              filtered = [];
+            const byId = new Map(candidates.map((f) => [f.id, f]));
+            const ranked = res.rankedIds
+              .map((id) => byId.get(id))
+              .filter((f): f is Fatwa => Boolean(f));
+            if (ranked.length > 0) {
+              // النصوص المُرتّبة أولاً، ثم بقية نتائج البحث المطبّع خلفها (لا تُحذف أي نتيجة موثّقة)
+              const rest = filtered.filter((f) => !res.rankedIds.includes(f.id));
+              filtered = [...ranked, ...rest];
+              setAiNote(res.note || "تم ترتيب النتائج الأقرب للنص الرسمي");
+            } else if (!res.hasMatch && filtered.length === 0) {
               setAiNote("لا توجد فتوى مطابقة في النصوص الرسمية الموثّقة");
             }
           }
